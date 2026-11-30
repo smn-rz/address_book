@@ -1,9 +1,21 @@
 package contact;
 
 public class ContactEntry {
+    //contructor
+    public ContactEntry(String entryName, String entryEmail, String entryPhone, EntryRelation entryCurrentRelation, boolean atWar, int entryLevel) {
+        this.entryName = entryName;
+        this.entryEmail = entryEmail;
+        this.entryPhone = entryPhone;
+        this.entryCurrentRelation = entryCurrentRelation;
+        this.atWar = atWar;
+        this.entryLevel = entryLevel;
+    }
+
+
+    //Contact Info
     private String entryName;
     private String entryEmail;
-    private int entryPhone;
+    private String entryPhone;
     public static enum EntryRelation {
         exalted,
         honored,
@@ -16,21 +28,27 @@ public class ContactEntry {
     private boolean atWar;
     private int entryLevel;
 
+
     //methods
     boolean isNameValid(String newName) {
-        return !newName.matches(".*\\d+.*") && !newName.isBlank();
+        return !newName.matches(".*\\d+.*") && !newName.isBlank() && newName.matches("[A-Za-z]");
     }
 
     boolean isEmailValid(String newEmail) {
         return newEmail.matches("^[A-Za-z0-9._+'!=#$&*-]{2,}@[A-Za-z0-9-]+\\.[A-Za-z]{1,}\\.?[A-Za-z]*[^\\.]+[A-Za-z]*$") && !newEmail.isBlank();
     }
 
+    boolean isPhoneValid(String newNumber) {
+        return newNumber.matches(".*\\d.*");
+    }
+
     //getters
     public String getEntryName() {return entryName;}
     public String getEntryEmail() {return entryEmail;}
-    public int getEntryPhone() {return entryPhone;}
+    public String getEntryPhone() {return entryPhone;}
     public EntryRelation getEntryCurrentRelation() {return entryCurrentRelation;}
     public boolean isAtWar() {return atWar;}
+    public String isAtWarString() {if (atWar) {return "At war";} else { return "Not at war";}}
     public int getEntryLevel() {return entryLevel;}
 
     //setters
@@ -47,8 +65,8 @@ public class ContactEntry {
         IO.println("Email Invalid");
     }
 
-    public void setEntryPhone(int entryPhone) {
-        if (String.valueOf(entryPhone).length() >= 9 && String.valueOf(entryPhone).length() <= 12) {
+    public void setEntryPhone(String entryPhone) {
+        if (entryPhone.length() >= 9 && entryPhone.length() <= 12 && isPhoneValid(entryPhone)) {
         this.entryPhone = entryPhone;
     }}
 
@@ -72,5 +90,11 @@ public class ContactEntry {
         if (entryLevel > this.entryLevel) {
             this.entryLevel = entryLevel;
         }
+    }
+
+    //print
+    @Override
+    public String toString() {
+        return entryName + "\t\tLevel: " + entryLevel + "\nEmail Address: " + entryEmail + "\nPhone Number: " + entryPhone + "\nReputation: " + entryCurrentRelation + "\t\t" + isAtWarString() + "\n\n";
     }
 }
