@@ -1,9 +1,11 @@
 package contact;
 
+
 public class ContactEntry {
     //contructor
-    public ContactEntry(String entryName, String entryEmail, String entryPhone, EntryRelation entryCurrentRelation, boolean atWar, int entryLevel) {
-        this.entryName = entryName;
+    public ContactEntry(String entryFirstName, String entrySurname, String entryEmail, String entryPhone, EntryRelation entryCurrentRelation, boolean atWar, int entryLevel) {
+        this.entryFirstName = entryFirstName;
+        this.entrySurname = entrySurname;
         this.entryEmail = entryEmail;
         this.entryPhone = entryPhone;
         this.entryCurrentRelation = entryCurrentRelation;
@@ -13,10 +15,11 @@ public class ContactEntry {
 
 
     //Contact Info
-    private String entryName;
+    private String entryFirstName;
+    private String entrySurname;
     private String entryEmail;
     private String entryPhone;
-    public static enum EntryRelation {
+    public enum EntryRelation {
         exalted,
         honored,
         friendly,
@@ -43,18 +46,27 @@ public class ContactEntry {
     }
 
     //getters
-    public String getEntryName() {return entryName;}
+    public String getEntryFirstName() {return entryFirstName;}
+    public String getEntrySurname() {return entrySurname;}
     public String getEntryEmail() {return entryEmail;}
     public String getEntryPhone() {return entryPhone;}
-    public EntryRelation getEntryCurrentRelation() {return entryCurrentRelation;}
+    public String getEntryCurrentRelation() {
+        String str = String.valueOf(entryCurrentRelation);
+        return str.substring(0, 1).toUpperCase() + str.substring(1);
+    }
     public boolean isAtWar() {return atWar;}
     public String isAtWarString() {if (atWar) {return "At war";} else { return "Not at war";}}
     public int getEntryLevel() {return entryLevel;}
 
     //setters
-    public void setEntryName(String entryName) {
-        if (isNameValid(entryName)) {
-            this.entryName = entryName;
+    public void setEntryFirstName(String entryFirstName) {
+        if (isNameValid(entryFirstName)) {
+            this.entryFirstName = entryFirstName;
+        }}
+
+    public void setEntrySurname(String entrySurname) {
+        if (isNameValid(entrySurname)) {
+            this.entrySurname = entrySurname;
         }}
 
     public void setEntryEmail(String entryEmail) {
@@ -95,6 +107,12 @@ public class ContactEntry {
     //print
     @Override
     public String toString() {
-        return entryName + "\t\tLevel: " + entryLevel + "\nEmail Address: " + entryEmail + "\nPhone Number: " + entryPhone + "\nReputation: " + entryCurrentRelation + "\t\t" + isAtWarString() + "\n\n";
+        return
+                "| " + entryFirstName + " " + entrySurname + "\tLvl: " + entryLevel +
+                "\n|      E-mail:\n|      \t\t" + entryEmail +
+                "\n|      Phone Number:\n|      \t\t" + entryPhone +
+                "\n|      Reputation:\n|      \t\t" + getEntryCurrentRelation() +
+                "\n|      \t\t" + isAtWarString() + "\n";
+
     }
 }
