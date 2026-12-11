@@ -1,4 +1,6 @@
 import contact.ContactEntry;
+import contact.ContactEntry.EntryRelation;
+
 
 import java.util.ArrayList;
 import java.util.Scanner;
@@ -25,6 +27,7 @@ public class BookGUI {
         removeContact,
         confirmRemoval,
         editContact,
+        whatToEdit,
         commands,
         exit,
     }
@@ -47,15 +50,17 @@ public class BookGUI {
     boolean printError = false;
     boolean isInputValid;
 
-    //Variables that are saved between program uses
     int mood;
     int annoyanceMeter;
-    boolean firstTime = false;
+
+    void clearScreen() {
+        IO.print("\033[H\033[2J");
+    }
 
 
     void printMenu() {
         int i = 1;
-        IO.print("\033[H\033[2J");
+        clearScreen();
         switch (menuState) {
             case mainMenu -> {
                 IO.println("""
@@ -63,11 +68,12 @@ public class BookGUI {
                         |       1. Contact List
                         |       2. Manage Contacts
                         |       3. Chat
+                        |       4. Commands
                         |       0. Exit
                         |""");
                 if (promptedChat) {
                     decideVA(VA_STATE.happy);
-                    printVA(chatLogic());
+                    printVA(chatDialogue());
                     promptedChat = false;
                 } else {
                     decideVA(VA_STATE.happy);
@@ -112,6 +118,7 @@ public class BookGUI {
                         |       3. Edit Contact
                         |       0. Back
                         |""");
+                decideVA(VA_STATE.happy);
                 printVA(switch (ThreadLocalRandom.current().nextInt(0, 3)) {
                     case 0 -> "Be careful, this tool is too powerful for someone of your calibre.";
                     case 1 -> "I hope you're here to remove your unneeded contacts.";
@@ -120,10 +127,24 @@ public class BookGUI {
                 });
             }
             case addContact -> {
-                addContactEntry();
+                if (contactEntries.size() >= 20) {
+                    IO.println("""
+                            |       ADD CONTACT
+                            |       0. Back
+                            |""");
+                    decideVA(VA_STATE.smug);
+                    printVA("You've reached the max number of contacts... when did you get so popular?");
+                } else {
+                    IO.println("""
+                            |       ADD CONTACT
+                            |       1. Add new contact
+                            |       0. Back
+                            |""");
+                    decideVA(VA_STATE.smug);
+                    printVA("Do you really wish to add a new contact? Like... really really?");
+                }
             }
             case removeContact -> {
-                annoyanceMeter = Math.max(annoyanceMeter-1, 0);
                 IO.println( "|       REMOVE CONTACT");
                 for (ContactEntry e : contactEntries) {
                     IO.println( "|       " + i++ + ". " + e.getEntryFirstName() + " " + e.getEntrySurname().charAt(0) + "." );
@@ -131,14 +152,35 @@ public class BookGUI {
                 IO.println( "|       0. Back\n" +
                         "|");
                 decideVA(VA_STATE.smug);
-                printVA(switch (ThreadLocalRandom.current().nextInt(0, 3)) {
-                    case 0 -> "Yes, yes, yes, yes! Hurry, who do you wanna annihilate!?";
-                    case 1 -> "I think number " + ThreadLocalRandom.current().nextInt(1, i) + " needs to go. Like, yesterday.";
-                    case 2 -> "Good, it's time you thinned your list.";
-                    default -> "I'm inside your walls.";
-                });
+                if (printError) {
+                    decideVA(VA_STATE.surprised);
+                    printVA("That's not an option, captain.");
+                    printError = false;
+                } else {
+                    printVA(switch (ThreadLocalRandom.current().nextInt(0, 3)) {
+                        case 0 -> "Yes, yes, yes, yes! Hurry, who do you wanna annihilate!?";
+                        case 1 ->
+                                "I think number " + ThreadLocalRandom.current().nextInt(1, i) + " needs to go. Like, yesterday.";
+                        case 2 -> "Good, it's time you thinned your list.";
+                        default -> "I'm inside your walls.";
+                    });
+                }
             }
             case editContact -> {
+                IO.println( "|       EDIT CONTACT");
+                for (ContactEntry e : contactEntries) {
+                    IO.println( "|       " + i++ + ". " + e.getEntryFirstName() + " " + e.getEntrySurname().charAt(0) + "." );
+                }
+                IO.println( "|       0. Back\n" +
+                        "|");
+                decideVA(VA_STATE.happy);
+                if (printError) {
+                    decideVA(VA_STATE.surprised);
+                    printVA("That's not an option, captain.");
+                    printError = false;
+                } else {
+                    printVA("which one would you like to edit?");
+                }
             }
             case commands -> {
                 IO.println("""
@@ -165,16 +207,46 @@ public class BookGUI {
                 decideVA(VA_STATE.happy);
                 printVA("Hot tip: you can also use the digits to go to the corresponding menu.");
             }
-            case exit -> {}
+            case exit -> {
+                decideVA(VA_STATE.happy);
+                printVA("Goodbye, captain. See you later.");
+                scanner.nextLine();
+                powerOn = false;
+            }
             case null, default -> {}
         }
     }
 
     void printMenu(int entryNr) {
-        IO.print("\033[H\033[2J");
-        IO.println(contactEntries.get(entryNr));
-        if (menuState == MENU_STATE.confirmRemoval) removeContactEntry(entryNr);
-    }
+        clearScreen();
+        if (menuState == MENU_STATE.contactEntry) {
+                IO.println(contactEntries.get(entryNr));
+                scanner.nextLine();
+                decideMenu("contactList");
+        }
+        if (menuState == MENU_STATE.confirmRemoval) {
+            IO.println(contactEntries.get(entryNr));
+
+            removeContactEntry(entryNr);
+        }
+        if (menuState == MENU_STATE.whatToEdit) {
+            IO.println(contactEntries.get(entryNr));
+            IO.println("""
+                        |       WHAT TO EDIT
+                        |       1. First Name
+                        |       2. Surname
+                        |       3. Email
+                        |       4. Phone Number
+                        |       5. Relation
+                        |       6. At War
+                        |       7. Level
+                        |       0. Back
+                        |""");
+            decideVA(VA_STATE.happy);
+            printVA("What do you wish to edit?");
+            editContactEntry(entryNr);
+        }
+    } //Overloading for displaying contact entries.
 
 
     void printVA(String msg) {
@@ -227,34 +299,40 @@ public class BookGUI {
 
     void decideMenu(String desiredMenu) {
         switch (desiredMenu) {
-            case "mainMenu" -> {
-                menuState = MENU_STATE.mainMenu;
-            }
+            case "mainMenu" -> menuState = MENU_STATE.mainMenu;
+
             case "contactList" -> {
                 menuState = MENU_STATE.contactList;
                 annoyanceMeter = Math.max(annoyanceMeter-1, 0);
             }
+
             case "manageContacts" -> {
                 menuState = MENU_STATE.manageContacts;
                 annoyanceMeter = Math.max(annoyanceMeter-1, 0);
             }
+
             case "commands" -> {
                 menuState = MENU_STATE.commands;
                 annoyanceMeter = Math.max(annoyanceMeter-1, 0);
             }
+
             case "addContact" -> {
                 menuState = MENU_STATE.addContact;
                 annoyanceMeter = Math.max(annoyanceMeter-1, 0);
             }
+
             case "removeContact" -> {
                 menuState = MENU_STATE.removeContact;
                 annoyanceMeter = Math.max(annoyanceMeter-1, 0);
             }
+
             case "editContact" -> {
                 menuState = MENU_STATE.editContact;
                 annoyanceMeter = Math.max(annoyanceMeter-1, 0);
             }
+
             case "exit" -> menuState = MENU_STATE.exit;
+
             default -> {
                 return; //Should make sure that if the program somehow gets in here without a valid input that it doesn't
                         //break the while logic
@@ -266,14 +344,17 @@ public class BookGUI {
     }
 
     void decideMenu(String desiredMenu, int entryNr) {
-        if (desiredMenu.equals("contactEntry")) {
-            menuState = MENU_STATE.contactEntry;
-        } else if (desiredMenu.equals("confirmRemoval")) {
-            menuState = MENU_STATE.confirmRemoval;
-        } else return; //Should make sure the program doesn't crash
+        switch (desiredMenu) {
+            case "contactEntry" -> menuState = MENU_STATE.contactEntry;
+            case "confirmRemoval" -> menuState = MENU_STATE.confirmRemoval;
+            case "whatToEdit" -> menuState = MENU_STATE.whatToEdit;
+            default -> {
+                return; //Should make sure the program doesn't crash
+            }
+        }
         printMenu(entryNr);
         isInputValid = true;
-    }
+    } //Overloading for displaying contact entries.
 
 
     void decideVA(VA_STATE desiredEmotion) {
@@ -283,11 +364,10 @@ public class BookGUI {
     }
 
 
-    String chatLogic() {
+    String chatDialogue() {
         if (annoyanceMeter >= 3) {
             annoyanceMeter = Math.min(annoyanceMeter+1, 5);
             mood = Math.max(mood-1, -5);
-            IO.println("Annoyance: " + annoyanceMeter + ", Mood: " + mood);
             return switch (ThreadLocalRandom.current().nextInt(0, 4)) {
                 case 0 -> mood >= 0 ? "I don't appreciate this much small talk, captain." : "Small talk is more enjoyable alone.";
                 case 1 -> mood >= 0 ? "I know I'm unressistable, but please try to contain yourself." : "Leave me alone for a moment, yeah?";
@@ -299,7 +379,6 @@ public class BookGUI {
         } else {
             annoyanceMeter = Math.min(annoyanceMeter+1, 5);
             mood = Math.min(mood+1, 5);
-            IO.println("Annoyance: " + annoyanceMeter + ", Mood: " + mood);
             return switch (ThreadLocalRandom.current().nextInt(0, 14)) {
                 case 0 -> mood >= 0 ? "Did you know there are 3 plurals of octopus? Octopi, opctopodes, and octopuses."
                                     : "...";
@@ -338,29 +417,457 @@ public class BookGUI {
 
 
     void addContactEntry() {
+        String firstName;
+        String surname;
+        while (true) {
+            firstName = decideNewContactName(false, "Let's start with their first name.");
+            surname = decideNewContactName(true, "Now their surname");
 
+            if (checkForDuplicateName(firstName, surname)) {
+                clearScreen();
+                printVA("That name already exists, try again.");
+                scanner.nextLine();
+            } else {
+                break;
+            }
+        }
+        String email = decideNewContactEmail("Next up, their E-mail address.");
+        String phone = decideNewContactPhone("Now, their phone number, between 9 and 12 digits.");
+        EntryRelation currentRelation = decideNewContactRelation("What is your current relation with this individual? You can choose between; Exalted, Honored, Friendly, Neutral, Unfriendly, and Hostile.");
+        boolean atWar;
+        if (currentRelation == EntryRelation.exalted || currentRelation == EntryRelation.honored) {
+            atWar = false;
+        } else if (currentRelation == EntryRelation.hostile) {
+            atWar = true;
+        } else atWar = decideNewContactAtWar();
+        int level = decideNewContactLvl();
+
+        clearScreen();
+        decideVA(VA_STATE.bored);
+        String contactPreview = "| " + firstName + " " + surname + "\tLvl: " + level +
+                                "\n|      E-mail:\n|      \t\t" + email +
+                                "\n|      Phone Number:\n|      \t\t" + phone +
+                                "\n|      Reputation:\n|      \t\t" + currentRelation +
+                                "\n|      \t\t" + (atWar ? "At war" : "Not at war");
+        IO.println(contactPreview);
+        printVA("Alright, is this info correct? Y/N?");
+        decideCreateContact: while (true) {
+            String userInput = parseYesNo(promptUser());
+            switch (userInput) {
+                case "yes" -> {
+                    contactEntries.add(new ContactEntry(firstName, surname, email, phone, currentRelation, atWar, level));
+                    clearScreen();
+                    decideVA(VA_STATE.bored);
+                    IO.println(contactPreview);
+                    printVA("Yeah, alright. Contact added.");
+                    scanner.nextLine();
+                    break decideCreateContact;
+                }
+                case "no" -> {
+                    clearScreen();
+                    decideVA(VA_STATE.smug);
+                    IO.println(contactPreview);
+                    printVA("You're right, let's scrap it all!");
+                    scanner.nextLine();
+                    break decideCreateContact;
+                }
+                case null, default -> {
+                    clearScreen();
+                    decideVA(VA_STATE.surprised);
+                    IO.println(contactPreview);
+                    printVA("It's a yes or no question, captain.");
+                }
+            }
+        }
+        decideMenu("mainMenu");
+    }
+
+
+    boolean checkForDuplicateName(String firstName, String surame) {
+        for (ContactEntry e : contactEntries) {
+            if (e.getEntryFirstName().equalsIgnoreCase(firstName) && e.getEntrySurname().equalsIgnoreCase(surame)) {
+                return true;
+            }
+        }
+        return false;
+    }
+    boolean checkForDuplicateEmail(String email) {
+        for (ContactEntry e : contactEntries) {
+            if (e.getEntryEmail().equalsIgnoreCase(email)) {
+                return true;
+            }
+        }
+        return false;
+    }
+    boolean checkForDuplicatePhone(String phonenr) {
+        for (ContactEntry e : contactEntries) {
+            if (e.getEntryPhone().equalsIgnoreCase(phonenr)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+
+    String decideNewContactName(boolean inputSurname, String msg) {
+        clearScreen();
+        decideVA(VA_STATE.bored);
+        printVA(msg);
+        while (true) {
+            try {
+                String name = promptUserNewContactName(!inputSurname ? "First Name: " : "Surname: ");
+                if (ContactEntry.isNameValid(name)) {
+                    return name;
+                }
+                clearScreen();
+                decideVA(VA_STATE.surprised);
+                String invalidReason = ContactEntry.whyIsNameInvalid(name);
+                printVA(switch (invalidReason) {
+                    case "containsDigits" -> "Name cannot contain digits, please try again.";
+                    case "unknownCharacter" -> "Name can only contain A-Z, latin script. Please try again.";
+                    default -> "Names can only be A-Z -- latin script -- no digits, and cannot be empty. Please try again.";
+                });
+            } catch (StringIndexOutOfBoundsException e) {
+                clearScreen();
+                decideVA(VA_STATE.surprised);
+                printVA("Name cannot be empty, please try again.");
+            }
+        }
+    }
+    String decideNewContactEmail(String msg) {
+        clearScreen();
+        decideVA(VA_STATE.bored);
+        printVA(msg);
+        while (true) {
+            try {
+                String email = promptUserNewContactEmail();
+                if (checkForDuplicateEmail(email)) {
+                    clearScreen();
+                    printVA("That e-mail already exists, try again.");
+                } else if (ContactEntry.isEmailValid(email)) {
+                    return email;
+                } else {
+                    clearScreen();
+                    decideVA(VA_STATE.surprised);
+                    String invalidReason = ContactEntry.whyIsEmailInvalid(email);
+                    printVA(switch (invalidReason) {
+                        case "empty" -> "E-mail cannot be empty, please try again.";
+                        case "unknownCharacter" ->
+                                "E-mail address can only contain A-Z -- latin script-- and digits (Though not after the dot(.)), please try again";
+                        case "noUsername" -> "You need a username for the e-mail address, please try again.";
+                        case "noAtSign" -> "You need to include an @ sign in the e-mail address, please try again.";
+                        case "invalidDomainName" ->
+                                "Please remember to include both the @ sign and the dot(.) alongside the characters inbetween and after.";
+                        default -> "Here's an example e-mail: you@example.com";
+                    });
+                }
+            } catch (StringIndexOutOfBoundsException e) {
+                clearScreen();
+                decideVA(VA_STATE.surprised);
+                printVA("E-mail cannot be empty, please try again.");
+            }
+        }
+    }
+    String decideNewContactPhone(String msg) {
+        clearScreen();
+        decideVA(VA_STATE.bored);
+        printVA(msg);
+        while (true) {
+            try {
+                String phone = promptUserNewContactPhone();
+                if (checkForDuplicatePhone(phone)) {
+                    clearScreen();
+                    printVA("That number already exists, try again.");
+                } else if (ContactEntry.isPhoneValid(phone)) {
+                    return phone;
+                } else {
+                    clearScreen();
+                    decideVA(VA_STATE.surprised);
+                    String invalidReason = ContactEntry.whyIsPhoneInvalid(phone);
+                    printVA(switch (invalidReason) {
+                        case "empty" -> "Phone number cannot be empty, please try again.";
+                        case "notJustDigits" -> "Phone numbers can only contain between 9 to 12 digits, please try again.";
+                        case "tooShort" -> "Phone number is too short, it has to be at least 9 digits long";
+                        case "tooLong" -> "Phone number is too long, it has to be at most 12 digits long";
+                        default -> "Here's an example phone number: 0714567893";
+                    });
+                }
+            } catch (StringIndexOutOfBoundsException e) {
+                clearScreen();
+                decideVA(VA_STATE.surprised);
+                printVA("Phone number cannot be empty, please try again.");
+            }
+        }
+    }
+    EntryRelation decideNewContactRelation(String msg) {
+        clearScreen();
+        decideVA(VA_STATE.bored);
+        printVA(msg);
+        while (true) {
+            try {
+                String relation = promptUserNewContactRealtion();
+                if (ContactEntry.isRelationValid(relation)) {
+                    return switch (relation) {
+                        case "exalted" -> EntryRelation.exalted;
+                        case "honored" -> EntryRelation.honored;
+                        case "friendly" -> EntryRelation.friendly;
+                        case "unfriendly" -> EntryRelation.unfriendly;
+                        case "hostile" -> EntryRelation.hostile;
+                        default -> EntryRelation.neutral;
+                    };
+                } else {
+                    clearScreen();
+                    decideVA(VA_STATE.surprised);
+                    String invalidReason = ContactEntry.whyIsRelationInvalid(relation);
+                    printVA(invalidReason.equalsIgnoreCase("empty") ?
+                        "You must enter a relation level, please try again. You can choose between; Exalted, Honored, Friendly, Neutral, Unfriendly, and Hostile."
+                        : "That relation level doesn't exist. You can choose between; Exalted, Honored, Friendly, Neutral, Unfriendly, and Hostile."
+                    );
+                }
+            } catch (StringIndexOutOfBoundsException e) {
+                clearScreen();
+                decideVA(VA_STATE.surprised);
+                printVA("Relation cannot be empty, please try again. You can choose between; Exalted, Honored, Friendly, Neutral, Unfriendly, and Hostile.");
+            }
+        }
+    }
+    boolean decideNewContactAtWar() {
+        clearScreen();
+        decideVA(VA_STATE.bored);
+        printVA("Now then, are you at war with this individual?");
+        while (true) {
+            try {
+                String atWar = promptUserNewContactAtWar();
+                switch (atWar) {
+                    case "yes" -> {
+                        return true;
+                    }
+                    case "no" -> {
+                        return false;
+                    }
+                    case null, default -> {
+                        clearScreen();
+                        decideVA(VA_STATE.surprised);
+                        printVA("It's a yes or no question, captain.");
+                    }
+                }
+            } catch (StringIndexOutOfBoundsException e) {
+                clearScreen();
+                decideVA(VA_STATE.surprised);
+                printVA("Yes or no, input cannot be empty.");
+            }
+        }
+    }
+    int decideNewContactLvl() {
+        clearScreen();
+        decideVA(VA_STATE.bored);
+        printVA("Lastly, what level is this individual? Between 1 and 60.");
+        while (true) {
+            try {
+                String lvl = promptUserNewContactLvl();
+                if (ContactEntry.isLevelValid(lvl)) {
+                    return Integer.parseInt(lvl);
+                } else {
+                    clearScreen();
+                    decideVA(VA_STATE.surprised);
+                    String invalidReason = ContactEntry.whyIsLevelInvalid(lvl);
+                    printVA(switch (invalidReason) {
+                        case "empty" -> "Level cannot be empty, please try again.";
+                        case "notJustDigits" -> "Levels can only be digits, please try again.";
+                        case "outsideRange" -> "Levels can only be between 1 and 60.";
+                        default -> "Here's an example level: " + ThreadLocalRandom.current().nextInt(1, 60);
+                    });
+                }
+
+            } catch (StringIndexOutOfBoundsException e) {
+                clearScreen();
+                decideVA(VA_STATE.surprised);
+                printVA("Level cannot be empty.");
+            }
+        }
     }
 
 
     void removeContactEntry(int entryNr) {
-        while (!isInputValid) {
-            printVA("Do you really wish to remove " + contactEntries.get(entryNr).getEntryFirstName() + " as a contact?");
+        decideVA(VA_STATE.smug);
+        printVA("Do you really wish to remove " + contactEntries.get(entryNr).getEntryFirstName() + " as a contact?");
+        while (true) {
             IO.println("Y/N");
             String userInput = promptUser();
-            if (userInput.equals("y") || userInput.equals("yes")) {
+            String parsedInput = parseYesNo(userInput);
+            if (parsedInput == null) {
+                clearScreen();
+                IO.println(contactEntries.get(entryNr));
+                decideVA(VA_STATE.surprised);
+                printVA("It's a yes or no question, captain.");
+            } else if (parsedInput.equals("yes")) {
                 String removed = contactEntries.get(entryNr).getEntryFirstName();
                 contactEntries.remove(entryNr);
-                IO.print("\033[H\033[2J");
+                clearScreen();
                 printVA("Removed " + removed + " from your contact list. Wonderful.");
                 scanner.nextLine();
                 decideMenu("removeContact");
-                isInputValid = true;
-            } else if (userInput.equals("n") || userInput.equals("no")) {
+                break;
+            } else if (parsedInput.equals("no")) {
                 decideMenu("removeContact");
-                isInputValid = true;
+                break;
             }
         }
+    }
 
+
+    void editContactAtWar(ContactEntry currentEntry) {
+        while (true) {
+            try {
+                String atWar = promptUserNewContactAtWar();
+                if (atWar != null && (atWar.equals("yes") || atWar.equals("no"))) {
+                    currentEntry.setAtWar(atWar.equalsIgnoreCase("yes") != currentEntry.isAtWar());
+                    break;
+                }
+                clearScreen();
+                decideVA(VA_STATE.happy);
+                printVA(currentEntry.isAtWar() ? "Do you wish to make peace with " + currentEntry.getEntryFirstName() + "?"
+                                                : "Do you wish to go to war with " + currentEntry.getEntryFirstName() + "?");
+
+            } catch (StringIndexOutOfBoundsException e) {
+                clearScreen();
+                decideVA(VA_STATE.happy);
+                printVA(currentEntry.isAtWar() ? "Do you wish to make peace with " + currentEntry.getEntryFirstName() + "?"
+                                                : "Do you wish to go to war with " + currentEntry.getEntryFirstName() + "?");
+            }
+        }
+    }
+
+    void editContactEntry(int entryNr) {
+        ContactEntry currentEntry = contactEntries.get(entryNr);
+        editContactScanner: while (true) {
+            String desiredChange = promptUser();
+            switch (parseUserInputEditContact(desiredChange)) {
+                case "firstName" -> {
+                    String name = decideNewContactName(false, "Please enter a new first name for this contact.");
+                    currentEntry.setEntryFirstName(name);
+                    decideMenu("whatToEdit", entryNr);
+                    break editContactScanner;
+                }
+                case "surname" -> {
+                    String name = decideNewContactName(true, "Please enter a new surname for this contact.");
+                    currentEntry.setEntrySurname(name);
+                    decideMenu("whatToEdit", entryNr);
+                    break editContactScanner;
+                }
+                case "email" -> {
+                    String email = decideNewContactEmail("Please enter a new e-mail for this contact.");
+                    currentEntry.setEntryEmail(email);
+                    decideMenu("whatToEdit", entryNr);
+                    break editContactScanner;
+                }
+                case "phonenr" -> {
+                    String phone = decideNewContactPhone("Please enter a new phone number for this contact between 9 to 12 digits.");
+                    currentEntry.setEntryPhone(phone);
+                    decideMenu("whatToEdit", entryNr);
+                    break editContactScanner;
+                }
+                case "relation" -> {
+                    EntryRelation relation = decideNewContactRelation("What's your new relation with " + currentEntry.getEntryFirstName() + "? Remember, you can choose between; Exalted, Honored, Friendly, Neutral, Unfriendly, and Hostile.");
+                    currentEntry.setEntryCurrentRelation(relation);
+                    if (currentEntry.getEntryCurrentRelation().equalsIgnoreCase("exalted") || currentEntry.getEntryCurrentRelation().equalsIgnoreCase("honored")) {
+                        currentEntry.setAtWar(false);
+                    } else if (currentEntry.getEntryCurrentRelation().equalsIgnoreCase("hostile")) {
+                        currentEntry.setAtWar(true);
+                    }
+                    decideMenu("whatToEdit", entryNr);
+                    break editContactScanner;
+                }
+                case "atWar" -> {
+                    if (currentEntry.getEntryCurrentRelation().equalsIgnoreCase("exalted") || contactEntries.get(entryNr).getEntryCurrentRelation().equalsIgnoreCase("honored")) {
+                        clearScreen();
+                        IO.println(contactEntries.get(entryNr));
+                        IO.println("""
+                        |       WHAT TO EDIT
+                        |       1. First Name
+                        |       2. Surname
+                        |       3. Email
+                        |       4. Phone Number
+                        |       5. Relation
+                        |       6. At War
+                        |       7. Level
+                        |       0. Back
+                        |""");
+                        decideVA(VA_STATE.happy);
+                        printVA("You cannot go to war with someone you're honored or exalted with.");
+                    } else if (currentEntry.getEntryCurrentRelation().equalsIgnoreCase("hostile")) {
+                        clearScreen();
+                        IO.println(contactEntries.get(entryNr));
+                        IO.println("""
+                        |       WHAT TO EDIT
+                        |       1. First Name
+                        |       2. Surname
+                        |       3. Email
+                        |       4. Phone Number
+                        |       5. Relation
+                        |       6. At War
+                        |       7. Level
+                        |       0. Back
+                        |""");
+                        decideVA(VA_STATE.happy);
+                        printVA("You cannot be at peace with someone you're hostile with.");
+                    } else {
+                        clearScreen();
+                        decideVA(VA_STATE.happy);
+                        printVA(currentEntry.isAtWar() ? "Do you wish to make peace with " + currentEntry.getEntryFirstName() + "?"
+                                                    : "Do you wish to go to war with " + currentEntry.getEntryFirstName() + "?");
+                        editContactAtWar(currentEntry);
+                        decideMenu("whatToEdit", entryNr);
+                        break editContactScanner;
+                    }
+                }
+                case "lvl" -> {
+                    clearScreen();
+                    IO.println(contactEntries.get(entryNr));
+                    IO.println("""
+                        |       WHAT TO EDIT
+                        |       1. First Name
+                        |       2. Surname
+                        |       3. Email
+                        |       4. Phone Number
+                        |       5. Relation
+                        |       6. At War
+                        |       7. Level
+                        |       0. Back
+                        |""");
+                    decideVA(VA_STATE.happy);
+                    printVA("You cannot change someone's level, that's for them to grind.");
+                }
+                case "back" -> {
+                    decideMenu("editContact");
+                    break editContactScanner;
+                }
+                case "none" -> {
+                    clearScreen();
+                    IO.println(contactEntries.get(entryNr));
+                        IO.println("""
+                        |       WHAT TO EDIT
+                        |       1. First Name
+                        |       2. Surname
+                        |       3. Email
+                        |       4. Phone Number
+                        |       5. Relation
+                        |       6. At War
+                        |       7. Level
+                        |       0. Back
+                        |""");
+                        decideVA(VA_STATE.happy);
+                        printVA("That isn't an option, what would you like to edit?");
+                }
+            }
+        }
+    }
+
+
+    String parseYesNo(String userInput) {
+        if (userInput.equalsIgnoreCase("y") || userInput.equalsIgnoreCase("yes")) return "yes";
+        if (userInput.equalsIgnoreCase("n") || userInput.equalsIgnoreCase("no")) return "no";
+        return null;
     }
 
 
@@ -368,6 +875,37 @@ public class BookGUI {
         IO.print(": ");
         String userInput = scanner.nextLine();
         return userInput.toLowerCase();
+    }
+
+    String promptUserNewContactName(String msg) {
+        IO.print(msg);
+        String userInput = scanner.nextLine();
+        return (userInput.substring(0, 1).toUpperCase() + userInput.substring(1).toLowerCase()).trim();
+    }
+    String promptUserNewContactEmail() {
+        IO.print("Email: ");
+        String userInput = scanner.nextLine();
+        return userInput.trim().toLowerCase();
+    }
+    String promptUserNewContactPhone() {
+        IO.print("Phone: ");
+        String userInput = scanner.nextLine();
+        return userInput.trim();
+    }
+    String promptUserNewContactRealtion() {
+        IO.print("Current Relation: ");
+        String userInput = scanner.nextLine();
+        return userInput.trim().toLowerCase();
+    }
+    String promptUserNewContactAtWar() {
+        IO.print("Y/N: ");
+        String userInput = scanner.nextLine();
+        return parseYesNo(userInput.trim());
+    }
+    String promptUserNewContactLvl() {
+        IO.print("Level: ");
+        String userInput = scanner.nextLine();
+        return userInput.trim();
     }
 
 
@@ -385,7 +923,23 @@ public class BookGUI {
 
         //Specifically for choosing a contact entry to remove
         if (menuState == MENU_STATE.removeContact && userInput.matches("\\d+") && !userInput.equals("0")) {
+            if (Integer.parseInt(userInput) > contactEntries.size()) {
+                printError = true;
+                decideMenu(String.valueOf(menuState));
+                return;
+            }
             decideMenu("confirmRemoval", Integer.parseInt(userInput) - 1);
+            return;
+        }
+
+        //Editing contact
+        if (menuState == MENU_STATE.editContact && userInput.matches("\\d+") && !userInput.equals("0")) {
+            if (Integer.parseInt(userInput) > contactEntries.size()) {
+                printError = true;
+                decideMenu(String.valueOf(menuState));
+                return;
+            }
+            decideMenu("whatToEdit", Integer.parseInt(userInput) - 1);
             return;
         }
 
@@ -400,6 +954,7 @@ public class BookGUI {
             case "quit": case "exit": decideMenu("exit"); return;
             case "back": case "prev": case "previous": case "0": {
                 switch (menuState) {
+                    case mainMenu: decideMenu("exit"); return;
                     case contactEntry: decideMenu("contactList"); return;
                     case removeContact: case addContact: case editContact: decideMenu("manageContacts"); return;
                     case confirmRemoval: decideMenu("removeContact"); return;
@@ -412,6 +967,7 @@ public class BookGUI {
                 switch (menuState) {
                     case mainMenu -> decideMenu("contactList");
                     case manageContacts -> decideMenu("addContact");
+                    case addContact -> addContactEntry();
                 }
                 return;
             }
@@ -440,7 +996,19 @@ public class BookGUI {
 
         printMenu();
     }
-
+    String parseUserInputEditContact(String userInput) {
+        return switch (userInput) {
+            case "1", "first", "firstname", "first name", "name" -> "firstName";
+            case "2", "surname", "last name", "lastname" -> "surname";
+            case "3", "email", "e-mail" -> "email";
+            case "4", "phone number", "phone", "phone nr" -> "phonenr";
+            case "5", "relation" -> "relation";
+            case "6", "war", "at war" -> "atWar";
+            case "7", "level", "lvl" -> "lvl";
+            case "0", "back", "prev", "previous" -> "back";
+            case null, default -> "none";
+        };
+    }
 
     void addressMenuLogic() {
         isInputValid = false;
@@ -448,42 +1016,11 @@ public class BookGUI {
             String userInput = promptUser();
             parseUserInput(userInput);
         }
-        IO.println(mood);
-        IO.println(menuState); //DEBUG
     }
 
 
     void openingScreen() {
-        if (firstTime) {
-            IO.print("Loading. . . \t\t [-------------------------]\n\"Press any button to load the program. . .\"");
-            scanner.nextLine();
-            IO.print("\033[H\033[2J");
-            IO.print("Loading. . . \t\t [|||||--------------------]\n\"Press any button to continue loading the program. . .\"");
-            scanner.nextLine();
-            IO.print("\033[H\033[2J");
-            IO.print("Loading. . . \t\t [||||||||||||-------------]\n\"Hmm. . . It's usually done by now.\"");
-            scanner.nextLine();
-            IO.print("\033[H\033[2J");
-            IO.print(
-                    """
-                                    "Loading. . .
-                                    _______________________
-                                    | /////////////////// |
-                                    | -- |¨¨¨¨¨¨¨¨¨¨¨| // |
-                                    | -- |           | // |
-                                    | -- |           | // |
-                                    | -- |___________| // |
-                                    | -----------//////// |
-                                    ¨¨¨¨¨¨¨¨¨¨¨¨¨¨¨¨¨¨¨¨¨¨¨
-                                    "What the aitch happened here?"
-                            """
-            );
-            scanner.nextLine();
-            IO.print("\033[H\033[2J");
-            IO.print("Loading. . . \t\t [|||||||||||||||||||||||||]\nNow we're talking!");
-            scanner.nextLine();
-        }
-        IO.print("\033[H\033[2J");
+        clearScreen();
         IO.print("""
                  __      __       .__                                  \s
                 /  \\    /  \\ ____ |  |   ____  ____   _____   ____     \s
@@ -500,7 +1037,7 @@ public class BookGUI {
                 """
         );
         scanner.nextLine();
-        IO.print("\033[H\033[2J");
+        clearScreen();
         decideMenu("mainMenu");
     }
 
@@ -545,7 +1082,6 @@ public class BookGUI {
         setupPremadeContacts();
         while (powerOn) {
             addressMenuLogic();
-            //scanner.nextLine();
         }
     }
 
